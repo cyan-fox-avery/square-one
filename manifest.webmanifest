@@ -1,0 +1,12 @@
+{
+  "name": "Square One",
+  "short_name": "Square One",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6dfe5",
+  "theme_color": "#f6dfe5",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
