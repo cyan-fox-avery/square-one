@@ -124,10 +124,50 @@ function show(){
   $('mine').innerHTML=S.cols.map((c,i)=>`<div><select id="no-${i}" aria-label="Number for ${c}">${S.cols.map((_,k)=>`<option${k===i?' selected':''}>${k+1}</option>`).join('')}</select><button id="slot-${i}" data-slot="${i}" aria-pressed="${S.pick.col===i}" aria-label="Change colour ${i+1}, ${c}">${dot(c)}${c}</button><button id="del-${i}" data-del="${c}" aria-label="Remove ${c}"${one?' disabled':''}>×</button></div>`).join('');
   for(const t of['sq','col','edge'])find(t);
   if(had)$(had)?.focus({preventScroll:true});
-  draw();
+  draw();remember();
 }
+/* Saving, on this device only. The blanket on screen is always kept. Changing its size, colours
+   or edges updates it; a new layout, kind of square or shuffle starts a new one, which joins the
+   recent list once it has been on screen for a few seconds.
+   Fade and Randomized are redrawn from their seed, so changing how design() draws them would
+   change blankets people have already saved: add a new layout instead. */
+const KEEP=['w','h','g','j','b','jc','bc','rd','cols','lay','seed'],STORE='square-one',MOST=9;
+let saved={now:null,recent:[]},canSave=true,id=Date.now(),settle=0,first='';
+const pack=()=>JSON.parse(JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,S[k]]))));
+function sound(d){ // only open a saved blanket if every part of it makes sense
+  const yarn=n=>typeof n==='string'&&!!by(n),within=k=>typeof d[k]==='number'&&d[k]>=STEPS[k][1]&&d[k]<=STEPS[k][2];
+  return !!d&&['w','h','g','j','b'].every(within)&&[d.w,d.h,d.b].every(Number.isInteger)&&yarn(d.jc)&&yarn(d.bc)&&Object.hasOwn(LAYS,d.lay)&&Number.isInteger(d.seed)
+    &&Array.isArray(d.cols)&&d.cols.length>0&&d.cols.every(yarn)&&Array.isArray(d.rd)&&d.rd.length>0&&d.rd.length<=12&&d.rd.every(v=>isN(v)?Number.isInteger(v)&&v>=0:yarn(v));
+}
+function store(){try{localStorage.setItem(STORE,JSON.stringify(saved))}catch{canSave=false}}
+function keep(){ // put the blanket on screen at the front of the recent list
+  clearTimeout(settle);settle=0;const d=pack(),same=JSON.stringify(d);
+  if(same===first||saved.recent.some(r=>r.id===id&&JSON.stringify(r.d)===same))return;
+  saved.recent=[{id,d},...saved.recent.filter(r=>r.id!==id&&JSON.stringify(r.d)!==same)].slice(0,MOST);store();showRecent();
+}
+function remember(){
+  const d=pack();if(JSON.stringify(d)===JSON.stringify(saved.now?.d)&&saved.now.id===id)return;
+  saved.now={id,d};store();clearTimeout(settle);settle=setTimeout(keep,4000);showRecent();
+}
+function showRecent(){
+  const n=saved.recent.length;
+  $('s-save').textContent=n?`PDF, ${plural(n,'recent blanket')}`:'PDF';
+  $('kept').textContent=!canSave?'This browser is not letting me remember blankets.':n?'Your last few blankets, remembered on this device:':'Blankets you make will be remembered here, on this device.';
+  $('recent').innerHTML=saved.recent.map(r=>`<button id="old-${r.id}" data-old="${r.id}" aria-pressed="${r.id===id}"><canvas></canvas>${r.d.w} × ${r.d.h}<br>${LAYS[r.d.lay][0]}</button>`).join('');
+  const was=S;
+  saved.recent.forEach(r=>{ // a small flat picture of each
+    S={...was,...r.d};const cv=$('old-'+r.id).firstChild,t=Math.max(1,Math.round(200/Math.max(S.w,S.h)/(2*S.rd.length+1))),s=2*t*S.rd.length,gap=S.j?t:0,e=S.b?t*2:0,g=cv.getContext('2d');
+    cv.width=S.w*(s+gap)-gap+2*e;cv.height=S.h*(s+gap)-gap+2*e;g.fillStyle=by(S.b?S.bc:S.jc).c;g.fillRect(0,0,cv.width,cv.height);g.fillStyle=by(S.jc).c;g.fillRect(e,e,cv.width-2*e,cv.height-2*e);
+    design().forEach((sq,i)=>sq.forEach((c,o)=>{g.fillStyle=c;g.fillRect(e+i%S.w*(s+gap)+o*t,e+Math.floor(i/S.w)*(s+gap)+o*t,s-2*o*t,s-2*o*t)}))});
+  S=was;
+}
+function openBlanket(r){id=r.id;S={...S,...JSON.parse(JSON.stringify(r.d)),pick:{sq:null,col:null,edge:null}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&settle)keep()});
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-round]');if(!b)return;const d=b.dataset,P=S.pick;
-  if(d.k==='r'){const n=S.rd.length; // grow and shrink at the centre, so the outside round stays put
+  if(d.kind||d.lay||b.id==='again'){if(settle&&saved.recent.some(r=>r.id===id))keep();id=Date.now()}
+  if(b.id==='pdf'){savePDF();return}
+  if(d.old){if(settle)keep();const r=saved.recent.find(r=>r.id===+d.old);if(r)openBlanket(r)}
+  else if(d.k==='r'){const n=S.rd.length; // grow and shrink at the centre, so the outside round stays put
     if(d.d>0&&n<12){const a=S.rd[n-1],z=S.rd[n-2];S.rd.push(isN(a)?(isN(z)&&a===z+1?a+1:a):0)}else if(d.d<0&&n>1)S.rd.pop();
     if(P.sq>=S.rd.length)P.sq=null}
   else if(d.k){const[,lo,hi,st]=STEPS[d.k];S[d.k]=Math.min(hi,Math.max(lo,S[d.k]+st*d.d))}
@@ -147,5 +187,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-rou
 $('mine').addEventListener('change',e=>{swap(+e.target.id.slice(3),e.target.selectedIndex);S.pick.col=null;show()});
 document.addEventListener('input',e=>{const t=e.target.dataset.q;if(t){S.q[t]=e.target.value;find(t)}});
 let lastW=0;const ro=new ResizeObserver(()=>{const w=$('blanket').clientWidth;if(w!==lastW){lastW=w;draw()}});
-show();
+first=JSON.stringify(pack());
+try{const was=JSON.parse(localStorage.getItem(STORE));
+  if(was){saved.recent=(was.recent||[]).filter(r=>Number.isInteger(r?.id)&&sound(r.d)).slice(0,MOST);if(Number.isInteger(was.now?.id)&&sound(was.now.d))openBlanket(was.now)}}catch{}
+show();showRecent();
 ro.observe($('blanket'));
