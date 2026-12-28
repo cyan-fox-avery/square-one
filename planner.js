@@ -32,11 +32,17 @@ $('lays').innerHTML=Object.keys(LAYS).map(k=>tile('lay-'+k,`data-lay="${k}"`,LAY
 
 function design(w=S.w,h=S.h,rd=S.rd,lay=S.lay){
   let a=S.seed*7919;const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-  const pal=S.cols.map(n=>by(n).c),n=pal.length,out=[],main=[],used=pal.map(()=>0),f=LAYS[lay][1],ks=rd.filter(isN);
+  const pal=S.cols.map(n=>by(n).c),n=pal.length,out=[],main=[],used=pal.map(()=>0),f=LAYS[lay][1],ks=rd.filter(isN),edge=rd.findIndex(isN);
   for(let i=0;i<w*h;i++){
     const x=i%w,y=Math.floor(i/w);let go;
     if(f){const p=f(x,y,w,h);go=k=>(p+k)%n}
-    else if(lay==='fade'){const at=h>1?y/(h-1)*(n-1):0,m={};ks.forEach(k=>m[k]??=Math.min(n-1,Math.floor(at+rnd()*.999)));go=k=>m[k]}
+    else if(lay==='fade'){
+      // the outermost round always wears its stripe's colour, so stripes stay even;
+      // only the rounds inside it borrow from the stripes above and below
+      const m=Math.floor(y*n/h),from=Math.ceil(m*h/n),to=Math.ceil((m+1)*h/n),at=(y+.5-from)/(to-from);
+      const up=m>0?.65*(1-at)**2:0,down=m<n-1?.65*at**2:0;
+      go=(k,o)=>{if(o===edge)return m;const t=rnd();return t<up?m-1:t>1-down?m+1:m};
+    }
     else{
       let best,score=1e9;
       for(let t=0;t<20;t++){
@@ -47,7 +53,7 @@ function design(w=S.w,h=S.h,rd=S.rd,lay=S.lay){
       }
       ks.forEach(k=>used[best[k%n]]++);main.push(best[0]);go=k=>best[k%n];
     }
-    out.push(rd.map(v=>isN(v)?pal[go(v)]:by(v).c));
+    out.push(rd.map((v,o)=>isN(v)?pal[go(v,o)]:by(v).c));
   }
   return out;
 }
@@ -112,7 +118,7 @@ function show(){
   $('again').hidden=!!LAYS[S.lay][1];
   const two=new Set(S.rd.filter(isN).map(k=>k%n)).size>1;
   for(const k in LAYS){const b=$('lay-'+k);b.setAttribute('aria-pressed',k===S.lay);
-    b.firstChild.innerHTML=design(7,7,[0,1],k).map((q,i)=>{const x=i%7*9,y=Math.floor(i/7)*9;return`<path fill="${q[0]}" d="M${x} ${y}h9v9h-9z"/>`+(two?`<path fill="${q[1]}" d="M${x+3} ${y+3}h3v3h-3z"/>`:'')}).join('')}
+    b.firstChild.innerHTML=design(7,7,[0,1],k).map((q,i)=>{const x=i%7*9,y=Math.floor(i/7)*9;return`<path fill="${q[0]}" d="M${x} ${y}h9v9h-9z"/>`+(two||k==='fade'?`<path fill="${q[1]}" d="M${x+3} ${y+3}h3v3h-3z"/>`:'')}).join('')}
   $('mine').innerHTML=S.cols.map((c,i)=>`<div><select id="no-${i}" aria-label="Number for ${c}">${S.cols.map((_,k)=>`<option${k===i?' selected':''}>${k+1}</option>`).join('')}</select><button id="slot-${i}" data-slot="${i}" aria-pressed="${S.pick.col===i}" aria-label="Change colour ${i+1}, ${c}">${dot(c)}${c}</button><button id="del-${i}" data-del="${c}" aria-label="Remove ${c}"${one?' disabled':''}>×</button></div>`).join('');
   for(const t of['sq','col','edge'])find(t);
   if(had)$(had)?.focus({preventScroll:true});
