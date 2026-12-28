@@ -9,6 +9,7 @@ const LAYS={
   same:['All the same',()=>0],
   check:['Checkers',(x,y)=>(x+y)%2],
   block:['Blocks',(x,y)=>(x>>1)+(y>>1)],
+  gingham:['Gingham',(x,y)=>x%2+y%2], // strong, in-between, light: colours 1, 2 and 3
   rows:['Rows',(x,y)=>y],
   cols:['Columns',x=>x],
   diag:['Diagonals',(x,y)=>x+y],
@@ -117,6 +118,7 @@ function show(){
   $('rounds').innerHTML=S.rd.map((v,o)=>`<button id="round-${o}" data-round="${o}" aria-pressed="${S.pick.sq===o}" aria-label="Round ${S.r-o}, ${isN(v)?nth(v%n).toLowerCase():v}"><i style="background:${roundColour(v)}"></i>${S.r-o}</button>`).reverse().join('');
   $('moves').innerHTML=S.cols.slice(0,6).map((c,k)=>`<button id="move-${k}" data-move="${k}" aria-pressed="${isN(chosen('sq'))&&chosen('sq')%n===k}">${dot(c)}${nth(k)}</button>`).join('');
   for(const e of['jc','bc']){$('edge-'+e).innerHTML=dot(S[e])+(e==='jc'?'Joining':'Border')+' colour: '+S[e];$('edge-'+e).setAttribute('aria-pressed',S.pick.edge===e)}
+  $('gingham-note').hidden=S.lay!=='gingham';
   $('again').hidden=!!LAYS[S.lay][1];
   const two=new Set(S.rd.filter(isN).map(k=>k%n)).size>1;
   for(const k in LAYS){const b=$('lay-'+k);b.setAttribute('aria-pressed',k===S.lay);
@@ -132,7 +134,7 @@ function show(){
    Fade and Randomized are redrawn from their seed, so changing how design() draws them would
    change blankets people have already saved: add a new layout instead. */
 const KEEP=['w','h','g','j','b','jc','bc','rd','cols','lay','seed'],STORE='square-one',MOST=9;
-let saved={now:null,recent:[],howTo:false},canSave=true,id=Date.now(),settle=0,first='';
+let beforeGingham=null,saved={now:null,recent:[],howTo:false},canSave=true,id=Date.now(),settle=0,first='';
 const pack=()=>JSON.parse(JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,S[k]]))));
 function sound(d){ // only open a saved blanket if every part of it makes sense
   const yarn=n=>typeof n==='string'&&!!by(n),within=k=>typeof d[k]==='number'&&d[k]>=STEPS[k][1]&&d[k]<=STEPS[k][2];
@@ -161,7 +163,7 @@ function showRecent(){
     design().forEach((sq,i)=>sq.forEach((c,o)=>{g.fillStyle=c;g.fillRect(e+i%S.w*(s+gap)+o*t,e+Math.floor(i/S.w)*(s+gap)+o*t,s-2*o*t,s-2*o*t)}))});
   S=was;
 }
-function openBlanket(r){id=r.id;S={...S,...JSON.parse(JSON.stringify(r.d)),pick:{sq:null,col:null,edge:null}}}
+function openBlanket(r){beforeGingham=null;id=r.id;S={...S,...JSON.parse(JSON.stringify(r.d)),pick:{sq:null,col:null,edge:null}}}
 $('how-to').addEventListener('change',e=>{saved.howTo=e.target.checked;store()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&settle)keep()});
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-round]');if(!b)return;const d=b.dataset,P=S.pick;
@@ -183,7 +185,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-rou
     else{const at=S.cols.indexOf(u);if(P.col===null)S.cols.push(u);else if(at<0)S.cols[P.col]=u;else swap(P.col,at)}}
   else if(d.del){S.cols=S.cols.filter(n=>n!==d.del);P.col=null}
   else if(d.slot)P.col=P.col===+d.slot?null:+d.slot;
-  else if(d.lay)S.lay=d.lay;else if(b.id==='again')S.seed++;
+  else if(d.lay){ // gingham is made of solid squares; trying it and moving on gives your own square back
+    const solid=KINDS.solid[1](S.rd.length);
+    if(d.lay==='gingham'&&S.lay!=='gingham'){beforeGingham=S.rd;S.rd=solid;P.sq=null}
+    else if(d.lay!=='gingham'&&S.lay==='gingham'){if(beforeGingham?.length===solid.length&&S.rd.join()===solid.join())S.rd=beforeGingham;beforeGingham=null}
+    S.lay=d.lay;
+  }
+  else if(b.id==='again')S.seed++;
   show()});
 $('mine').addEventListener('change',e=>{swap(+e.target.id.slice(3),e.target.selectedIndex);S.pick.col=null;show()});
 document.addEventListener('input',e=>{const t=e.target.dataset.q;if(t){S.q[t]=e.target.value;find(t)}});
