@@ -38,10 +38,12 @@ function design(w=S.w,h=S.h,rd=S.rd,lay=S.lay){
     if(f){const p=f(x,y,w,h);go=k=>(p+k)%n}
     else if(lay==='fade'){
       // the outermost round always wears its stripe's colour, so stripes stay even;
-      // only the rounds inside it borrow from the stripes above and below
+      // only the rounds inside it borrow from the stripes above and below, and those
+      // two never touch: the stripe's own colour always sits between them
       const m=Math.floor(y*n/h),from=Math.ceil(m*h/n),to=Math.ceil((m+1)*h/n),at=(y+.5-from)/(to-from);
       const up=m>0?.65*(1-at)**2:0,down=m<n-1?.65*at**2:0;
-      go=(k,o)=>{if(o===edge)return m;const t=rnd();return t<up?m-1:t>1-down?m+1:m};
+      let last=m;
+      go=(k,o)=>{if(o===edge)return m;const t=rnd(),c=t<up?m-1:t>1-down?m+1:m;return last=Math.abs(c-last)>1?m:c};
     }
     else{
       let best,score=1e9;
