@@ -132,7 +132,7 @@ function show(){
    Fade and Randomized are redrawn from their seed, so changing how design() draws them would
    change blankets people have already saved: add a new layout instead. */
 const KEEP=['w','h','g','j','b','jc','bc','rd','cols','lay','seed'],STORE='square-one',MOST=9;
-let saved={now:null,recent:[]},canSave=true,id=Date.now(),settle=0,first='';
+let saved={now:null,recent:[],howTo:false},canSave=true,id=Date.now(),settle=0,first='';
 const pack=()=>JSON.parse(JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,S[k]]))));
 function sound(d){ // only open a saved blanket if every part of it makes sense
   const yarn=n=>typeof n==='string'&&!!by(n),within=k=>typeof d[k]==='number'&&d[k]>=STEPS[k][1]&&d[k]<=STEPS[k][2];
@@ -162,6 +162,7 @@ function showRecent(){
   S=was;
 }
 function openBlanket(r){id=r.id;S={...S,...JSON.parse(JSON.stringify(r.d)),pick:{sq:null,col:null,edge:null}}}
+$('how-to').addEventListener('change',e=>{saved.howTo=e.target.checked;store()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&settle)keep()});
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-round]');if(!b)return;const d=b.dataset,P=S.pick;
   if(d.kind||d.lay||b.id==='again'){if(settle&&saved.recent.some(r=>r.id===id))keep();id=Date.now()}
@@ -189,6 +190,6 @@ document.addEventListener('input',e=>{const t=e.target.dataset.q;if(t){S.q[t]=e.
 let lastW=0;const ro=new ResizeObserver(()=>{const w=$('blanket').clientWidth;if(w!==lastW){lastW=w;draw()}});
 first=JSON.stringify(pack());
 try{const was=JSON.parse(localStorage.getItem(STORE));
-  if(was){saved.recent=(was.recent||[]).filter(r=>Number.isInteger(r?.id)&&sound(r.d)).slice(0,MOST);if(Number.isInteger(was.now?.id)&&sound(was.now.d))openBlanket(was.now)}}catch{}
+  if(was){saved.howTo=$('how-to').checked=was.howTo===true;saved.recent=(was.recent||[]).filter(r=>Number.isInteger(r?.id)&&sound(r.d)).slice(0,MOST);if(Number.isInteger(was.now?.id)&&sound(was.now.d))openBlanket(was.now)}}catch{}
 show();showRecent();
 ro.observe($('blanket'));

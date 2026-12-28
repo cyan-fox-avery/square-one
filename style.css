@@ -59,3 +59,4 @@ canvas{display:block;margin:auto;max-width:100%;border-radius:6px;filter:drop-sh
 .sw{display:flex;align-items:center;gap:10px}
 summary span i{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-4px;margin-right:5px}
 #recent canvas{max-width:72px;max-height:72px;border-radius:4px;filter:none;align-self:center}#recent button{align-content:space-between}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.tick input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--go)}
