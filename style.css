@@ -46,8 +46,8 @@ canvas{display:block;margin:auto;max-width:100%;border-radius:6px;filter:drop-sh
 .found button{display:flex;align-items:center;gap:10px;border:0;padding:0 6px;text-align:left;line-height:1.15}
 .found small{color:var(--soft);font-size:13px;display:block}.found button[aria-pressed=true] small{color:inherit}
 .found p,.note{grid-column:1/-1;margin:0;color:var(--soft);font-size:15px}
-#kinds,#lays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#kinds button,#lays button{display:grid;justify-items:center;align-content:start;gap:6px;padding:9px 4px 8px;font-size:14px;line-height:1.15}
+#kinds,#lays,#recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#kinds button,#lays button,#recent button{display:grid;justify-items:center;align-content:start;gap:6px;padding:9px 4px 8px;font-size:14px;line-height:1.15}
 #kinds svg,#lays svg{width:54px;height:54px;border-radius:7px;display:block}
 #maker{display:grid;grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:start}
 #kinds svg{pointer-events:none}
@@ -58,3 +58,4 @@ canvas{display:block;margin:auto;max-width:100%;border-radius:6px;filter:drop-sh
 #moves{display:flex;flex-wrap:wrap;gap:6px}#moves button{display:flex;align-items:center;gap:8px;padding:0 12px 0 9px}
 .sw{display:flex;align-items:center;gap:10px}
 summary span i{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-4px;margin-right:5px}
+#recent canvas{max-width:72px;max-height:72px;border-radius:4px;filter:none;align-self:center}#recent button{align-content:space-between}
