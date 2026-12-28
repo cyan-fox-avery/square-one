@@ -45,13 +45,13 @@ function blanketPDF(){
   if(kinds.size>1)picture(head('Where each square goes','Each number is a square from the list at the end. Read across each row from the left, starting at the top.'),true);
 
   // yarn, shared out by stitches: round n has 4n clusters
-  let y=head('Yarn and stitches',"Yarn shares are for the squares only, estimated from the number of stitches. Joining and border are extra.");
+  let y=head(saved.howTo?'Yarn and stitches':'Yarn and finishing',"Yarn shares are for the squares only, estimated from the number of stitches. Joining and border are extra.");
   const use={};let all=0;squares.forEach(sq=>sq.forEach((c,o)=>{const k=S.r-o;use[c]=(use[c]||0)+k;all+=k}));
   const yarns=Object.entries(use).sort((a,b)=>b[1]-a[1]),col=(PDF_W-2*EDGE)/2;
   yarns.forEach(([c,v],i)=>{const x=EDGE+i%2*col,Y=y+Math.floor(i/2)*22,pc=v/all*100;p.rect(x,Y,14,14,c);p.box(x,Y,14,14,.4);p.text(`${nameOf(c)}: ${pc<1?'under 1':'about '+Math.round(pc)}%`,x+22,Y+11)});
   y+=Math.ceil(yarns.length/2)*22+22;
   const wide=PDF_W-2*EDGE,part=(t,...lines)=>{p.text(t,EDGE,y,13,true);y+=18;for(const l of lines)y=p.para(l,EDGE,y,wide)+3;y+=9};
-  part('How to make a square (US crochet terms)',
+  if(saved.howTo)part('How to make a square (US crochet terms)',
     'Round 1: Chain 4 and slip stitch into a ring. Chain 3, which counts as a double crochet, then 2 double crochet in the ring. Chain 2, then 3 double crochet in the ring; do that 3 times in all. Chain 2 and slip stitch to the top of the first chain 3.',
     ...(S.r>1?['Round 2: In each corner space, work 3 double crochet, chain 2, 3 double crochet. Slip stitch to close the round.']:[]),
     ...(S.r>2?[`Round${S.r>3?'s 3 to '+S.r:' 3'}: Work each corner the same way, and 3 double crochet in every gap between clusters along the sides. Slip stitch to close.`]:[]),
